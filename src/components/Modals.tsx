@@ -178,6 +178,12 @@ export const SettingsModal: React.FC<{
             checked={settings.reducedMotion}
             onToggle={() => onChange({ reducedMotion: !settings.reducedMotion })}
           />
+          <ToggleRow
+            label="Story Cutscenes"
+            desc="Play short intro, arrival, and world-clear scenes"
+            checked={settings.cutscenesEnabled !== false}
+            onToggle={() => onChange({ cutscenesEnabled: settings.cutscenesEnabled === false })}
+          />
         </section>
 
         <div className="pt-2 flex items-center justify-between gap-3 border-t border-[#f4efe6]/12">

@@ -19,6 +19,7 @@ import {
 } from './types';
 import { computeNextDailyStreak, getTodayDateKey } from './dailyQuest';
 import { getAllCampaignLevels } from './galaxy';
+import { DEFAULT_LOGIN_BONUS, MAX_SHARDS, sanitizeLoginBonus } from './loginBonus';
 import {
   DAILY_CLEAR_CREDITS,
   MAX_BOOSTER_COUNT,
@@ -89,6 +90,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   autoHint: true,
   colorblindSymbols: false,
   reducedMotion: false,
+  cutscenesEnabled: true,
 };
 
 export const DEFAULT_DAILY_QUEST: DailyQuestState = {
@@ -142,6 +144,9 @@ export function createDefaultSave(): SaveData {
     dailyQuest: { ...DEFAULT_DAILY_QUEST },
     stats: createDefaultStats(),
     achievements: {},
+    seenCutscenes: [],
+    shards: 0,
+    loginBonus: { ...DEFAULT_LOGIN_BONUS },
   };
 }
 
@@ -239,6 +244,20 @@ export function loadSaveData(): SaveData {
           : { ...DEFAULT_DAILY_QUEST },
       stats: sanitizeStats(parsed.stats),
       achievements: sanitizeAchievements(parsed.achievements),
+      seenCutscenes: Array.isArray(parsed.seenCutscenes)
+        ? Array.from(
+            new Set(
+              parsed.seenCutscenes.filter(
+                (id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 64,
+              ),
+            ),
+          ).slice(0, 1500)
+        : [],
+      shards:
+        typeof parsed.shards === 'number' && Number.isFinite(parsed.shards) && parsed.shards >= 0
+          ? Math.min(MAX_SHARDS, Math.floor(parsed.shards))
+          : 0,
+      loginBonus: sanitizeLoginBonus(parsed.loginBonus),
     };
   } catch {
     return createDefaultSave();
@@ -585,6 +604,18 @@ export function syncAchievements(prev: SaveData): {
   return res;
 }
 
+export function markCutsceneSeen(prev: SaveData, cutsceneId: string): SaveData {
+  if (!cutsceneId) return prev;
+  const existing = Array.isArray(prev.seenCutscenes) ? prev.seenCutscenes : [];
+  if (existing.includes(cutsceneId)) return prev;
+  const next: SaveData = {
+    ...prev,
+    seenCutscenes: [...existing, cutsceneId].slice(-1500),
+  };
+  persistSaveData(next);
+  return next;
+}
+
 export function resetAllProgress(prev: SaveData): SaveData {
   const next: SaveData = {
     unlockedIndex: 0,
@@ -601,6 +632,9 @@ export function resetAllProgress(prev: SaveData): SaveData {
     dailyQuest: { ...DEFAULT_DAILY_QUEST },
     stats: createDefaultStats(),
     achievements: {},
+    seenCutscenes: [],
+    shards: 0,
+    loginBonus: { ...DEFAULT_LOGIN_BONUS },
   };
   persistSaveData(next);
   return next;

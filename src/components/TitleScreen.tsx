@@ -10,6 +10,7 @@ interface TitleScreenProps {
   onOpenSettings: () => void;
   onOpenCredits: () => void;
   onOpenDailyQuest: () => void;
+  onOpenLoginBonus: () => void;
   onOpenLeaderboard: () => void;
   onOpenAchievements: () => void;
   onOpenPilotId: () => void;
@@ -17,6 +18,7 @@ interface TitleScreenProps {
   badgesUnlocked: number;
   badgesTotal: number;
   dailyAvailable: boolean;
+  loginBonusAvailable: boolean;
   continueLabel: string;
   totalStars: number;
   maxStars: number;
@@ -30,6 +32,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenSettings,
   onOpenCredits,
   onOpenDailyQuest,
+  onOpenLoginBonus,
   onOpenLeaderboard,
   onOpenAchievements,
   onOpenPilotId,
@@ -37,6 +40,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   badgesUnlocked,
   badgesTotal,
   dailyAvailable,
+  loginBonusAvailable,
   continueLabel,
   totalStars,
   maxStars,
@@ -109,6 +113,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             aria-label="Primary menu"
             className="flex items-center gap-4 short:gap-3 sm:gap-5 text-xs sm:text-sm font-medium text-[#d9e4f5]/90"
           >
+            <button
+              type="button"
+              data-testid="title-login-bonus-btn"
+              onClick={onOpenLoginBonus}
+              className="relative hover:text-[#ffd670] transition-colors cursor-pointer whitespace-nowrap shrink-0 py-1.5 flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#67d4ff] rounded"
+            >
+              <span>Login Bonus</span>
+              {loginBonusAvailable && (
+                <span
+                  aria-label="Daily login reward ready"
+                  className="w-1.5 h-1.5 rounded-full bg-[#67d4ff]"
+                />
+              )}
+            </button>
             <button
               type="button"
               onClick={onOpenDailyQuest}

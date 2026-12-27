@@ -154,6 +154,7 @@ export interface GameSettings {
   autoHint: boolean;
   colorblindSymbols: boolean;
   reducedMotion: boolean;
+  cutscenesEnabled?: boolean;
 }
 
 export interface LeaderboardEntry {
@@ -209,6 +210,12 @@ export interface AchievementRecord {
   unlockedAt: number;
 }
 
+export interface LoginBonusState {
+  streak: number; // consecutive days claimed (persists across 7-day cycles)
+  lastClaimDate: string | null; // YYYY-MM-DD local date key
+  totalClaims: number;
+}
+
 export interface SaveData {
   unlockedIndex: number; // highest campaign level index unlocked (0-based)
   records: Record<string, LevelRecord>;
@@ -224,6 +231,9 @@ export interface SaveData {
   dailyQuest: DailyQuestState;
   stats: AchievementStats;
   achievements: Record<string, AchievementRecord>;
+  seenCutscenes?: string[];
+  shards?: number; // rare currency: Astral Shards
+  loginBonus?: LoginBonusState;
 }
 
 export interface BoosterMeta {

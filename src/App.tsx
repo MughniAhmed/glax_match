@@ -20,8 +20,10 @@ import {
 import { AchievementToast, AchievementsModal } from './components/AchievementsModal';
 import { DailyQuestModal } from './components/DailyQuestModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
+import { LoginBonusModal } from './components/LoginBonusModal';
 import { FxHandle } from './components/ParticleCanvas';
 import { PilotIdModal, PilotInspectTarget } from './components/PilotIdModal';
+import { CutsceneOverlay } from './components/CutsceneOverlay';
 import { PlanetEncyclopediaModal } from './components/PlanetEncyclopediaModal';
 import { PlanetMap } from './components/PlanetMap';
 import { SplashScreen } from './components/SplashScreen';
@@ -59,6 +61,21 @@ import {
   getWorldForLevel,
 } from './game/galaxy';
 import {
+  CutsceneSequence,
+  buildArrivalCutscene,
+  buildIntroCutscene,
+  buildWorldClearedCutscene,
+  getArrivalCutsceneId,
+  getIntroCutsceneId,
+  getWorldClearedCutsceneId,
+  hasSeenCutscene,
+  shouldAutoPlayCutscenes,
+} from './game/cutscenes';
+import {
+  claimDailyLoginReward,
+  hasUnclaimedLoginBonus,
+} from './game/loginBonus';
+import {
   awardBooster,
   computeSequentialUnlockedIndex,
   consumeBooster,
@@ -66,6 +83,7 @@ import {
   finishDailyQuestAttempt,
   isCampaignLevelUnlocked,
   loadSaveData,
+  markCutsceneSeen,
   persistSaveData,
   recordLevelVictory,
   resetAllProgress,
@@ -104,6 +122,7 @@ export default function App() {
   const [showCredits, setShowCredits] = useState(false);
   const [showBoosterGuide, setShowBoosterGuide] = useState(false);
   const [showDailyQuest, setShowDailyQuest] = useState(false);
+  const [showLoginBonus, setShowLoginBonus] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
   const [encyclopediaState, setEncyclopediaState] = useState<{
@@ -118,6 +137,10 @@ export default function App() {
   const [toastQueue, setToastQueue] = useState<AchievementDefinition[]>([]);
   const [recentVictoryBadges, setRecentVictoryBadges] = useState<AchievementDefinition[]>([]);
   const [editingLevel, setEditingLevel] = useState<LevelConfig | undefined>(undefined);
+  const [activeCutscene, setActiveCutscene] = useState<{
+    sequence: CutsceneSequence;
+    onDone?: () => void;
+  } | null>(null);
 
   const [level, setLevel] = useState<LevelConfig>(() => {
     const s = loadSaveData();
@@ -155,6 +178,7 @@ export default function App() {
   const idleHintTimerRef = useRef<number | null>(null);
   const moodTimerRef = useRef<number | null>(null);
   const activeDailyBoosterRef = useRef<BoosterKind>('cosmic-bomb');
+  const loginAutoPromptedRef = useRef(false);
   const saveRef = useRef<SaveData>(save);
   saveRef.current = save;
 
@@ -187,6 +211,18 @@ export default function App() {
       if (top) setToastQueue((prev) => (prev.length === 0 ? [top] : prev));
     }
   }, []);
+
+  // Auto-open daily login bonus once per session when landing on Title with an unclaimed drop
+  useEffect(() => {
+    if (screen !== 'title' || shouldAutostart() || loginAutoPromptedRef.current) return;
+    if (hasUnclaimedLoginBonus(saveRef.current)) {
+      loginAutoPromptedRef.current = true;
+      const id = window.setTimeout(() => {
+        setShowLoginBonus(true);
+      }, 420);
+      return () => window.clearTimeout(id);
+    }
+  }, [screen]);
 
   // Auto-dismiss active badge toast after 4.2s
   useEffect(() => {
@@ -276,7 +312,7 @@ export default function App() {
   }, [screen, puzzlePhase]);
 
   // Initialize a fresh board when level starts
-  const startLevel = useCallback(
+  const startLevelNow = useCallback(
     (targetLevel: LevelConfig) => {
       clearTimers();
       fxRef.current?.clear();
@@ -311,6 +347,65 @@ export default function App() {
       audio.click();
     },
     [clearTimers],
+  );
+
+  const playCutscene = useCallback(
+    (
+      sequence: CutsceneSequence,
+      options?: { markSeen?: boolean; onDone?: () => void },
+    ) => {
+      if (options?.markSeen !== false) {
+        const nextSave = markCutsceneSeen(saveRef.current, sequence.id);
+        if (nextSave !== saveRef.current) {
+          saveRef.current = nextSave;
+          setSave(nextSave);
+        }
+      }
+      setActiveCutscene({ sequence, onDone: options?.onDone });
+    },
+    [],
+  );
+
+  const startLevel = useCallback(
+    (targetLevel: LevelConfig, options?: { skipCutscene?: boolean }) => {
+      const allowScene =
+        !options?.skipCutscene &&
+        !shouldAutostart() &&
+        !targetLevel.isCustom &&
+        !targetLevel.isDailyQuest &&
+        shouldAutoPlayCutscenes(saveRef.current);
+
+      if (allowScene) {
+        const introId = getIntroCutsceneId();
+        if (targetLevel.index === 0 && !hasSeenCutscene(saveRef.current, introId)) {
+          const world = getWorldForLevel(targetLevel);
+          if (world) {
+            const nextSave = markCutsceneSeen(saveRef.current, getArrivalCutsceneId(world.worldNumber));
+            if (nextSave !== saveRef.current) {
+              saveRef.current = nextSave;
+              setSave(nextSave);
+            }
+          }
+          playCutscene(buildIntroCutscene(), {
+            markSeen: true,
+            onDone: () => startLevelNow(targetLevel),
+          });
+          return;
+        }
+
+        const world = getWorldForLevel(targetLevel);
+        if (world && !hasSeenCutscene(saveRef.current, getArrivalCutsceneId(world.worldNumber))) {
+          playCutscene(buildArrivalCutscene(world), {
+            markSeen: true,
+            onDone: () => startLevelNow(targetLevel),
+          });
+          return;
+        }
+      }
+
+      startLevelNow(targetLevel);
+    },
+    [playCutscene, startLevelNow],
   );
 
   // Clean up timers on unmount
@@ -496,7 +591,34 @@ export default function App() {
                 }
               }
               audio.victory();
-              schedule(() => setScreen('victory'), 420);
+              const clearedWorld =
+                !level.isCustom && !level.isDailyQuest ? getWorldForLevel(level) : null;
+              const isWholeWorldCleared = Boolean(
+                clearedWorld &&
+                  clearedWorld.sectors.every(
+                    (s) => s.id === level.id || (saveRef.current.records[s.id]?.stars ?? 0) > 0,
+                  ),
+              );
+              if (
+                clearedWorld &&
+                isWholeWorldCleared &&
+                !shouldAutostart() &&
+                shouldAutoPlayCutscenes(saveRef.current) &&
+                !hasSeenCutscene(saveRef.current, getWorldClearedCutsceneId(clearedWorld.worldNumber))
+              ) {
+                const allCampaign = getAllCampaignLevels();
+                const lastSectorIdx = clearedWorld.sectors[clearedWorld.sectors.length - 1]?.index ?? -1;
+                const nextLevel = allCampaign[lastSectorIdx + 1] ?? null;
+                const nextWorld = nextLevel ? getWorldForLevel(nextLevel) ?? null : null;
+                schedule(() => {
+                  playCutscene(buildWorldClearedCutscene(clearedWorld, nextWorld), {
+                    markSeen: true,
+                    onDone: () => setScreen('victory'),
+                  });
+                }, 420);
+              } else {
+                schedule(() => setScreen('victory'), 420);
+              }
             } else {
               commitSaveWithAchievements(withMoveStats);
               if (outcomeResult.outcome === 'defeat') {
@@ -545,6 +667,7 @@ export default function App() {
       schedule,
       flashMood,
       commitSaveWithAchievements,
+      playCutscene,
     ],
   );
 
@@ -706,7 +829,8 @@ export default function App() {
   // Global keyboard shortcuts matching GDD
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      // Ignore keyboard shortcuts while typing in form inputs
+      // Ignore keyboard shortcuts while typing in form inputs or watching a cutscene
+      if (activeCutscene) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
@@ -715,6 +839,7 @@ export default function App() {
         showCredits ||
         showBoosterGuide ||
         showDailyQuest ||
+        showLoginBonus ||
         showLeaderboard ||
         showAchievements ||
         encyclopediaState.open ||
@@ -725,6 +850,7 @@ export default function App() {
           setShowCredits(false);
           setShowBoosterGuide(false);
           setShowDailyQuest(false);
+          setShowLoginBonus(false);
           setShowLeaderboard(false);
           setShowAchievements(false);
           setEncyclopediaState((prev) => ({ ...prev, open: false }));
@@ -840,6 +966,7 @@ export default function App() {
     showCredits,
     showBoosterGuide,
     showDailyQuest,
+    showLoginBonus,
     showLeaderboard,
     showAchievements,
     encyclopediaState.open,
@@ -855,6 +982,7 @@ export default function App() {
     flashMood,
     performSwap,
     handleCellClick,
+    activeCutscene,
   ]);
 
   const planet = useMemo(() => getThemeForLevel(level), [level]);
@@ -933,6 +1061,7 @@ export default function App() {
           maxStars={maxStars}
           totalWorlds={TOTAL_PLANETS}
           dailyAvailable={canPlayDailyQuestToday(save.dailyQuest)}
+          loginBonusAvailable={hasUnclaimedLoginBonus(save)}
           onStart={() => {
             startLevel(getCampaignLevelByIndex(sequentialUnlockedIndex));
           }}
@@ -951,6 +1080,11 @@ export default function App() {
             audio.unlockAndStartAmbient();
             audio.click();
             setShowDailyQuest(true);
+          }}
+          onOpenLoginBonus={() => {
+            audio.unlockAndStartAmbient();
+            audio.click();
+            setShowLoginBonus(true);
           }}
           onOpenAchievements={() => {
             audio.unlockAndStartAmbient();
@@ -999,9 +1133,11 @@ export default function App() {
             setEncyclopediaState({ open: true, worldNumber, tab });
           }}
           onOpenDailyQuest={() => setShowDailyQuest(true)}
+          onOpenLoginBonus={() => setShowLoginBonus(true)}
           onOpenAchievements={() => setShowAchievements(true)}
           onOpenLeaderboard={() => setShowLeaderboard(true)}
           dailyAvailable={canPlayDailyQuestToday(save.dailyQuest)}
+          loginBonusAvailable={hasUnclaimedLoginBonus(save)}
         />
       )}
 
@@ -1177,6 +1313,20 @@ export default function App() {
           onClose={() => setShowDailyQuest(false)}
         />
       )}
+      {showLoginBonus && (
+        <LoginBonusModal
+          save={save}
+          onClaim={() => {
+            const res = claimDailyLoginReward(saveRef.current);
+            if (!res.claimed) return null;
+            persistSaveData(res.nextSave);
+            saveRef.current = res.nextSave;
+            setSave(res.nextSave);
+            return res.reward;
+          }}
+          onClose={() => setShowLoginBonus(false)}
+        />
+      )}
       {showLeaderboard && (
         <LeaderboardModal
           save={save}
@@ -1226,7 +1376,27 @@ export default function App() {
             setEncyclopediaState((prev) => ({ ...prev, open: false }));
             handleSelectMapLevel(lvl);
           }}
+          onWatchCutscene={(worldNumber) => {
+            const targetWorld = getWorldForLevel(
+              getAllCampaignLevels().find((l) => l.planetNumber === worldNumber) ??
+                getCampaignLevelByIndex(0),
+            );
+            if (!targetWorld) return;
+            setEncyclopediaState((prev) => ({ ...prev, open: false }));
+            playCutscene(buildArrivalCutscene(targetWorld), { markSeen: false });
+          }}
           onClose={() => setEncyclopediaState((prev) => ({ ...prev, open: false }))}
+        />
+      )}
+      {activeCutscene && (
+        <CutsceneOverlay
+          sequence={activeCutscene.sequence}
+          reducedMotion={save.settings.reducedMotion}
+          onComplete={() => {
+            const done = activeCutscene.onDone;
+            setActiveCutscene(null);
+            if (done) done();
+          }}
         />
       )}
       {toastQueue.length > 0 && screen !== 'splash' && !showAchievements && (

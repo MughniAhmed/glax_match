@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  Gift,
   Globe2,
   Loader2,
   Lock,
@@ -60,9 +61,11 @@ interface PlanetMapProps {
   onDeleteCustom: (id: string) => void;
   onOpenEncyclopedia: (worldNumber: number, tab?: 'lore' | 'species') => void;
   onOpenDailyQuest: () => void;
+  onOpenLoginBonus: () => void;
   onOpenLeaderboard: () => void;
   onOpenAchievements: () => void;
   dailyAvailable: boolean;
+  loginBonusAvailable: boolean;
 }
 
 // 5 node positions along the sweeping orbital flight path
@@ -107,9 +110,11 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
   onDeleteCustom,
   onOpenEncyclopedia,
   onOpenDailyQuest,
+  onOpenLoginBonus,
   onOpenLeaderboard,
   onOpenAchievements,
   dailyAvailable,
+  loginBonusAvailable,
 }) => {
   const [tab, setTab] = useState<'campaign' | 'custom' | 'community'>('campaign');
   const [communityLevels, setCommunityLevels] = useState<CommunityLevelRecord[]>([]);
@@ -353,6 +358,17 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
             </button>
             <button
               type="button"
+              onClick={onOpenLoginBonus}
+              aria-label="Open Daily Login Bonus"
+              className="relative w-8 h-8 rounded-lg flex items-center justify-center bg-[#0b152c] border border-[#94c5ff]/22 hover:border-[#f5be58]/60 cursor-pointer shrink-0"
+            >
+              <Gift className="w-3.5 h-3.5 text-[#67d4ff]" />
+              {loginBonusAvailable && (
+                <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#67d4ff]" />
+              )}
+            </button>
+            <button
+              type="button"
               onClick={onOpenDailyQuest}
               aria-label="Open Daily Quest"
               className="relative w-8 h-8 rounded-lg flex items-center justify-center bg-[#0b152c] border border-[#94c5ff]/22 hover:border-[#f5be58]/60 cursor-pointer shrink-0"
@@ -437,6 +453,20 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
           >
             <BookOpen className="w-4 h-4 short:w-3.5 short:h-3.5" />
             <span className="hidden lg:inline short:hidden">Encyclopedia</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="map-login-bonus-btn"
+            onClick={onOpenLoginBonus}
+            title="Daily Login Bonus"
+            aria-label="Open Daily Login Bonus"
+            className="hidden sm:flex relative items-center justify-center w-10 h-10 short:w-8 short:h-8 rounded-lg bg-[#0b152c] border border-[#94c5ff]/22 hover:border-[#67d4ff]/60 hover:bg-[#122042] transition-colors cursor-pointer shrink-0"
+          >
+            <Gift className="w-4 h-4 short:w-3.5 short:h-3.5 text-[#67d4ff]" />
+            {loginBonusAvailable && (
+              <span className="absolute top-2 right-2 short:top-1 short:right-1 w-2 h-2 rounded-full bg-[#67d4ff]" />
+            )}
           </button>
 
           <button

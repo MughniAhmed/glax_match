@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  Film,
   Lock,
   Play,
   Search,
@@ -40,6 +41,7 @@ interface PlanetEncyclopediaModalProps {
   initialTab?: 'lore' | 'species';
   onJumpToWorld?: (worldNumber: number) => void;
   onLaunchLevel?: (level: LevelConfig) => void;
+  onWatchCutscene?: (worldNumber: number) => void;
   onClose: () => void;
 }
 
@@ -91,6 +93,7 @@ export const PlanetEncyclopediaModal: React.FC<PlanetEncyclopediaModalProps> = (
   initialTab = 'lore',
   onJumpToWorld,
   onLaunchLevel,
+  onWatchCutscene,
   onClose,
 }) => {
   const allWorlds = useMemo(() => getAllWorlds(), []);
@@ -794,6 +797,18 @@ export const PlanetEncyclopediaModal: React.FC<PlanetEncyclopediaModalProps> = (
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
+                {onWatchCutscene && activeUnlocked && (
+                  <button
+                    type="button"
+                    data-testid="encyclopedia-watch-cutscene-btn"
+                    onClick={() => onWatchCutscene(activeWorld.worldNumber)}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#94c5ff]/30 bg-[#0b152c] text-xs sm:text-sm font-medium text-[#e6edf8] hover:border-[#f5be58] hover:text-[#ffd670] transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Film className="w-4 h-4" />
+                    <span>Watch Scene</span>
+                  </button>
+                )}
+
                 {onJumpToWorld && (
                   <button
                     type="button"
