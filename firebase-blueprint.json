@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII online leaderboard score entry for a campaign sector or Daily Quest run.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pilotName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["sector", "daily-quest"]
+        },
+        "score": { "type": "integer" },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "stars": { "type": "integer" },
+        "movesUsed": { "type": "integer" },
+        "worldNumber": { "type": "integer" },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "pilotName",
+        "mode",
+        "score",
+        "label",
+        "stars",
+        "movesUsed",
+        "dateKey",
+        "createdAt"
+      ]
+    },
+    "PilotStats": {
+      "title": "PilotStats",
+      "description": "Public non-PII pilot profile & career standing for global Top Pilots leaderboard, Pilot ID cards, and friend lookup.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pilotName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18
+        },
+        "pilotCode": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 10,
+          "pattern": "^GLX-[A-Z0-9]{4,6}$"
+        },
+        "statusMessage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "featuredBadgeId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]*$"
+        },
+        "totalStars": { "type": "integer" },
+        "clearedSectors": { "type": "integer" },
+        "bestScore": { "type": "integer" },
+        "badgesUnlocked": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "pilotName",
+        "totalStars",
+        "clearedSectors",
+        "bestScore",
+        "badgesUnlocked",
+        "updatedAt"
+      ]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Mutual friend relationship or pending request between two verified pilots.",
+      "type": "object",
+      "properties": {
+        "memberUids": {
+          "type": "array",
+          "description": "Sorted pair of the two participant Auth UIDs."
+        },
+        "requesterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "requesterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18
+        },
+        "requesterCode": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 10,
+          "pattern": "^GLX-[A-Z0-9]{4,6}$"
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18
+        },
+        "recipientCode": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 10,
+          "pattern": "^GLX-[A-Z0-9]{4,6}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "memberUids",
+        "requesterUid",
+        "recipientUid",
+        "requesterName",
+        "requesterCode",
+        "recipientName",
+        "recipientCode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityLevel": {
+      "title": "CommunityLevel",
+      "description": "Player-published custom match-3 sector shared publicly with every player.",
+      "type": "object",
+      "properties": {
+        "isCommunity": { "type": "boolean" },
+        "creatorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 18
+        },
+        "creatorCode": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 10,
+          "pattern": "^GLX-[A-Z0-9]{4,6}$"
+        },
+        "creatorBadgeId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]*$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "planetId": {
+          "type": "string",
+          "enum": ["luna", "mars", "europa", "amber", "nebula"]
+        },
+        "rows": { "type": "integer" },
+        "cols": { "type": "integer" },
+        "moves": { "type": "integer" },
+        "parMoves": { "type": "integer" },
+        "tileTypes": { "type": "array" },
+        "starThresholdsJson": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 80
+        },
+        "objectivesJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1000
+        },
+        "layoutJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4096
+        },
+        "plays": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "isCommunity",
+        "creatorUid",
+        "creatorName",
+        "creatorCode",
+        "creatorBadgeId",
+        "title",
+        "description",
+        "planetId",
+        "rows",
+        "cols",
+        "moves",
+        "parMoves",
+        "tileTypes",
+        "starThresholdsJson",
+        "objectivesJson",
+        "layoutJson",
+        "plays",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboard_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII global leaderboard run records."
+    },
+    "/pilot_stats/{pilotUid}": {
+      "schema": { "$ref": "#/entities/PilotStats" },
+      "description": "Public non-PII pilot ID card & career standings."
+    },
+    "/friendships/{pairId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Private mutual friend requests & accepted friendships visible only to the two participating pilots."
+    },
+    "/community_levels/{levelId}": {
+      "schema": { "$ref": "#/entities/CommunityLevel" },
+      "description": "Public player-uploaded custom levels playable by everyone."
+    }
+  }
+}

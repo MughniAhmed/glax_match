@@ -1,0 +1,299 @@
+@import "tailwindcss";
+
+@custom-variant short (@media (max-height: 540px) and (orientation: landscape));
+
+@theme {
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    background-color: #0b1126;
+    color: #f4efe6;
+    font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+}
+
+/* Responsive board frame that stays generous on desktop/portrait and never clips in phone landscape */
+.board-shell {
+  width: min(92vw, 64dvh, 580px);
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .board-shell {
+    width: min(62vw, calc(100dvh - 70px), 380px);
+  }
+}
+
+.font-display {
+  font-family: "Outfit", ui-sans-serif, system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gentle tile and UI compositor-only animations */
+@keyframes tile-pop-in {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tile-drop-bounce {
+  0% {
+    transform: translateY(-28%) scale(0.92);
+    opacity: 0.7;
+  }
+  65% {
+    transform: translateY(4%) scale(1.03, 0.96);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+    opacity: 1;
+  }
+}
+
+@keyframes tile-shake-invalid {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  45% {
+    transform: translateX(6px);
+  }
+  70% {
+    transform: translateX(-4px);
+  }
+  90% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes tile-match-clear {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(1.22);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(0.15);
+    opacity: 0;
+  }
+}
+
+@keyframes hint-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes gentle-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes star-twinkle {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.anim-pop-in {
+  animation: tile-pop-in 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-drop {
+  animation: tile-drop-bounce 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-shake {
+  animation: tile-shake-invalid 260ms ease-in-out;
+}
+
+.anim-clear {
+  animation: tile-match-clear 200ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}
+
+.anim-hint {
+  animation: hint-pulse 900ms ease-in-out infinite;
+}
+
+.anim-float {
+  animation: gentle-float 4.5s ease-in-out infinite;
+}
+
+.anim-twinkle {
+  animation: star-twinkle 3.2s ease-in-out infinite;
+}
+
+@keyframes board-shake {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-4px, 2px);
+  }
+  40% {
+    transform: translate(4px, -2px);
+  }
+  60% {
+    transform: translate(-3px, -1px);
+  }
+  80% {
+    transform: translate(2px, 1px);
+  }
+}
+
+.anim-board-shake {
+  animation: board-shake 220ms ease-out;
+}
+
+@keyframes special-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 4px rgba(253, 224, 71, 0.55));
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 11px rgba(56, 189, 248, 0.9));
+    transform: scale(1.045);
+  }
+}
+
+@keyframes splash-emblem-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) rotate(-8deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.05) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes splash-text-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+    letter-spacing: 0.34em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes world-panel-in {
+  0% {
+    opacity: 0.45;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-special-glow {
+  animation: special-glow 1.8s ease-in-out infinite;
+}
+
+.anim-splash-emblem {
+  animation: splash-emblem-in 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-splash-text {
+  animation: splash-text-in 750ms 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.anim-world-swap {
+  animation: world-panel-in 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Reduced motion preference support */
+@media (prefers-reduced-motion: reduce) {
+  .anim-pop-in,
+  .anim-drop,
+  .anim-shake,
+  .anim-clear,
+  .anim-hint,
+  .anim-float,
+  .anim-twinkle,
+  .anim-board-shake,
+  .anim-special-glow,
+  .anim-splash-emblem,
+  .anim-splash-text,
+  .anim-world-swap {
+    animation: none !important;
+  }
+}
+
+.reduce-motion .anim-pop-in,
+.reduce-motion .anim-drop,
+.reduce-motion .anim-shake,
+.reduce-motion .anim-clear,
+.reduce-motion .anim-hint,
+.reduce-motion .anim-float,
+.reduce-motion .anim-twinkle,
+.reduce-motion .anim-board-shake,
+.reduce-motion .anim-special-glow,
+.reduce-motion .anim-splash-emblem,
+.reduce-motion .anim-splash-text,
+.reduce-motion .anim-world-swap {
+  animation: none !important;
+}
+
+/* Custom subtle scrollbars for map/editor overlays */
+.cosmic-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.cosmic-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.35);
+}
+.cosmic-scroll::-webkit-scrollbar-thumb {
+  background: rgba(230, 169, 68, 0.45);
+  border-radius: 3px;
+}
+.cosmic-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(230, 169, 68, 0.7);
+}

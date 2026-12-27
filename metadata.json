@@ -1,0 +1,6 @@
+{
+  "name": "glax match",
+  "description": "Travel planet to planet as an astronaut explorer and solve stylized space match-3 puzzles to survive and chart new worlds.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

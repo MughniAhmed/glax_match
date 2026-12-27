@@ -1,0 +1,370 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Hardened Primitives ----
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidDateKey(val) {
+      return val is string
+        && val.size() == 10
+        && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidPilotCode(val) {
+      return val is string
+        && val.size() >= 8
+        && val.size() <= 10
+        && val.matches('^GLX-[A-Z0-9]{4,6}$');
+    }
+
+    function isValidBadgeId(val) {
+      return val is string
+        && val.size() <= 40
+        && val.matches('^[a-z0-9\\-]*$');
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'pilotName',
+          'mode',
+          'score',
+          'label',
+          'stars',
+          'movesUsed',
+          'dateKey',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'pilotName',
+          'mode',
+          'score',
+          'label',
+          'stars',
+          'movesUsed',
+          'worldNumber',
+          'dateKey',
+          'createdAt'
+        ])
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.ownerUid)
+        && data.pilotName is string
+        && data.pilotName.size() >= 1
+        && data.pilotName.size() <= 18
+        && data.mode in ['sector', 'daily-quest']
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 1000000
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 80
+        && data.stars is int
+        && data.stars >= 0
+        && data.stars <= 3
+        && data.movesUsed is int
+        && data.movesUsed >= 1
+        && data.movesUsed <= 500
+        && (!('worldNumber' in data) || (data.worldNumber is int && data.worldNumber >= 1 && data.worldNumber <= 999))
+        && isValidDateKey(data.dateKey)
+        && data.createdAt == request.time;
+    }
+
+    function isValidPilotStats(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'pilotName',
+          'totalStars',
+          'clearedSectors',
+          'bestScore',
+          'badgesUnlocked',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'pilotName',
+          'pilotCode',
+          'statusMessage',
+          'featuredBadgeId',
+          'totalStars',
+          'clearedSectors',
+          'bestScore',
+          'badgesUnlocked',
+          'updatedAt'
+        ])
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.ownerUid)
+        && data.pilotName is string
+        && data.pilotName.size() >= 1
+        && data.pilotName.size() <= 18
+        && (!('pilotCode' in data) || isValidPilotCode(data.pilotCode))
+        && (!('statusMessage' in data) || (data.statusMessage is string && data.statusMessage.size() <= 60))
+        && (!('featuredBadgeId' in data) || isValidBadgeId(data.featuredBadgeId))
+        && data.totalStars is int
+        && data.totalStars >= 0
+        && data.totalStars <= 3012
+        && data.clearedSectors is int
+        && data.clearedSectors >= 0
+        && data.clearedSectors <= 1004
+        && data.bestScore is int
+        && data.bestScore >= 0
+        && data.bestScore <= 1000000
+        && data.badgesUnlocked is int
+        && data.badgesUnlocked >= 0
+        && data.badgesUnlocked <= 18
+        && data.updatedAt == request.time;
+    }
+
+    function isValidFriendshipCreate(data, pairId) {
+      return data.keys().hasAll([
+          'memberUids',
+          'requesterUid',
+          'recipientUid',
+          'requesterName',
+          'requesterCode',
+          'recipientName',
+          'recipientCode',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'memberUids',
+          'requesterUid',
+          'recipientUid',
+          'requesterName',
+          'requesterCode',
+          'recipientName',
+          'recipientCode',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.memberUids is list
+        && data.memberUids.size() == 2
+        && data.memberUids[0] is string
+        && data.memberUids[1] is string
+        && isValidId(data.memberUids[0])
+        && isValidId(data.memberUids[1])
+        && data.memberUids[0] < data.memberUids[1]
+        && pairId == (data.memberUids[0] + '_' + data.memberUids[1])
+        && data.requesterUid == request.auth.uid
+        && data.recipientUid != request.auth.uid
+        && data.requesterUid in data.memberUids
+        && data.recipientUid in data.memberUids
+        && data.requesterName is string
+        && data.requesterName.size() >= 1
+        && data.requesterName.size() <= 18
+        && isValidPilotCode(data.requesterCode)
+        && data.recipientName is string
+        && data.recipientName.size() >= 1
+        && data.recipientName.size() <= 18
+        && isValidPilotCode(data.recipientCode)
+        && data.status == 'pending'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCommunityLevel(data) {
+      return data.keys().hasAll([
+          'isCommunity',
+          'creatorUid',
+          'creatorName',
+          'creatorCode',
+          'creatorBadgeId',
+          'title',
+          'description',
+          'planetId',
+          'rows',
+          'cols',
+          'moves',
+          'parMoves',
+          'tileTypes',
+          'starThresholdsJson',
+          'objectivesJson',
+          'layoutJson',
+          'plays',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'isCommunity',
+          'creatorUid',
+          'creatorName',
+          'creatorCode',
+          'creatorBadgeId',
+          'title',
+          'description',
+          'planetId',
+          'rows',
+          'cols',
+          'moves',
+          'parMoves',
+          'tileTypes',
+          'starThresholdsJson',
+          'objectivesJson',
+          'layoutJson',
+          'plays',
+          'createdAt'
+        ])
+        && data.isCommunity == true
+        && data.creatorUid == request.auth.uid
+        && isValidId(data.creatorUid)
+        && data.creatorName is string
+        && data.creatorName.size() >= 1
+        && data.creatorName.size() <= 18
+        && isValidPilotCode(data.creatorCode)
+        && isValidBadgeId(data.creatorBadgeId)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 32
+        && data.description is string
+        && data.description.size() <= 120
+        && data.planetId in ['luna', 'mars', 'europa', 'amber', 'nebula']
+        && data.rows is int && data.rows >= 5 && data.rows <= 8
+        && data.cols is int && data.cols >= 5 && data.cols <= 8
+        && data.moves is int && data.moves >= 5 && data.moves <= 60
+        && data.parMoves is int && data.parMoves >= 3 && data.parMoves <= 60
+        && data.tileTypes is list && data.tileTypes.size() >= 3 && data.tileTypes.size() <= 14
+        && data.starThresholdsJson is string && data.starThresholdsJson.size() >= 5 && data.starThresholdsJson.size() <= 80
+        && data.objectivesJson is string && data.objectivesJson.size() >= 2 && data.objectivesJson.size() <= 1000
+        && data.layoutJson is string && data.layoutJson.size() >= 2 && data.layoutJson.size() <= 4096
+        && data.plays is int && data.plays == 0
+        && data.createdAt == request.time;
+    }
+
+    // ---- Public Non-PII Online Leaderboard Entries ----
+    match /leaderboard_entries/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if request.query.limit != null
+        && request.query.limit <= 50
+        && resource.data.mode in ['sector', 'daily-quest'];
+
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidLeaderboardEntry(incoming());
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(entryId)
+        && existing().ownerUid == request.auth.uid;
+    }
+
+    // ---- Public Non-PII Pilot ID Cards & Aggregate Standings ----
+    match /pilot_stats/{pilotUid} {
+      allow get: if isValidId(pilotUid);
+      allow list: if request.query.limit != null
+        && request.query.limit <= 50
+        && resource.data.totalStars >= 0;
+
+      allow create: if isVerifiedUser()
+        && isValidId(pilotUid)
+        && pilotUid == request.auth.uid
+        && isValidPilotStats(incoming());
+
+      allow update: if isVerifiedUser()
+        && isValidId(pilotUid)
+        && pilotUid == request.auth.uid
+        && isValidPilotStats(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pilotName',
+          'pilotCode',
+          'statusMessage',
+          'featuredBadgeId',
+          'totalStars',
+          'clearedSectors',
+          'bestScore',
+          'badgesUnlocked',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(pilotUid)
+        && pilotUid == request.auth.uid
+        && existing().ownerUid == request.auth.uid;
+    }
+
+    // ---- Private Mutual Friendships & Requests ----
+    match /friendships/{pairId} {
+      allow get: if isVerifiedUser()
+        && isValidId(pairId)
+        && request.auth.uid in existing().memberUids;
+
+      allow list: if isVerifiedUser()
+        && request.query.limit != null
+        && request.query.limit <= 50
+        && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isVerifiedUser()
+        && isValidId(pairId)
+        && isValidFriendshipCreate(incoming(), pairId);
+
+      // Only the recipient can accept a pending request
+      allow update: if isVerifiedUser()
+        && isValidId(pairId)
+        && existing().recipientUid == request.auth.uid
+        && existing().status == 'pending'
+        && incoming().status == 'accepted'
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      // Either participant can cancel, decline, or remove a friendship
+      allow delete: if isVerifiedUser()
+        && isValidId(pairId)
+        && request.auth.uid in existing().memberUids;
+    }
+
+    // ---- Public Community Uploaded Custom Levels ----
+    match /community_levels/{levelId} {
+      allow get: if isValidId(levelId);
+      allow list: if request.query.limit != null
+        && request.query.limit <= 50
+        && resource.data.isCommunity == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(levelId)
+        && isValidCommunityLevel(incoming());
+
+      // Verified players may only increment the play counter by +1
+      allow update: if isVerifiedUser()
+        && isValidId(levelId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['plays'])
+        && incoming().plays is int
+        && incoming().plays == existing().plays + 1
+        && incoming().plays <= 1000000;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(levelId)
+        && existing().creatorUid == request.auth.uid;
+    }
+  }
+}
