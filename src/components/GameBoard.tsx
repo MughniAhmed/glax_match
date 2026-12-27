@@ -147,11 +147,13 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
   return (
     <div
-      className={`board-shell relative rounded-2xl p-2 short:p-1.5 sm:p-3.5 shadow-[0_24px_60px_rgba(0,0,0,0.62)] border border-[#f4efe6]/20 shrink-0 ${
+      className={`board-shell relative rounded-xl p-2 short:p-1.5 sm:p-3.5 shadow-[0_28px_72px_rgba(0,0,0,0.72)] border ${
+        activeBooster ? 'border-[#f5be58]/65' : 'border-[#94c5ff]/22'
+      } shrink-0 ${
         isBoardShaking && !reducedMotion ? 'anim-board-shake' : ''
       }`}
       style={{
-        backgroundColor: 'rgba(11, 17, 38, 0.86)',
+        backgroundColor: 'rgba(6, 11, 24, 0.9)',
         aspectRatio,
         touchAction: 'none',
       }}
@@ -163,6 +165,22 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       onPointerLeave={() => setHoverPos(null)}
       onMouseLeave={() => setHoverPos(null)}
     >
+      {/* Subtle sci-fi visor corner notches */}
+      <div className="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
+        <svg width="12" height="12" viewBox="0 0 12 12" className="absolute -top-px -left-px">
+          <path d="M0.75 12 V0.75 H12" fill="none" stroke={activeBooster ? '#f5be58' : 'rgba(103, 212, 255, 0.58)'} strokeWidth="1.5" />
+        </svg>
+        <svg width="12" height="12" viewBox="0 0 12 12" className="absolute -top-px -right-px">
+          <path d="M0 0.75 H11.25 V12" fill="none" stroke={activeBooster ? '#f5be58' : 'rgba(103, 212, 255, 0.58)'} strokeWidth="1.5" />
+        </svg>
+        <svg width="12" height="12" viewBox="0 0 12 12" className="absolute -bottom-px -left-px">
+          <path d="M0.75 0 V11.25 H12" fill="none" stroke={activeBooster ? '#f5be58' : 'rgba(103, 212, 255, 0.58)'} strokeWidth="1.5" />
+        </svg>
+        <svg width="12" height="12" viewBox="0 0 12 12" className="absolute -bottom-px -right-px">
+          <path d="M0 11.25 H11.25 V0" fill="none" stroke={activeBooster ? '#f5be58' : 'rgba(103, 212, 255, 0.58)'} strokeWidth="1.5" />
+        </svg>
+      </div>
+
       {/* Inner grid container */}
       <div
         className="relative w-full h-full grid gap-1 short:gap-0.5 sm:gap-1.5"

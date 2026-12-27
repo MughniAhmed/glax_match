@@ -3,8 +3,9 @@
 @custom-variant short (@media (max-height: 540px) and (orientation: landscape));
 
 @theme {
-  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Exo 2", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
@@ -15,8 +16,8 @@
     height: 100dvh;
     margin: 0;
     padding: 0;
-    background-color: #0b1126;
-    color: #f4efe6;
+    background-color: #050814;
+    color: #f2f4f8;
     font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
@@ -36,11 +37,42 @@
 }
 
 .font-display {
-  font-family: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Exo 2", ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-mono-tech {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle sci-fi visor corner notches without thick left accent bars */
+.scifi-frame {
+  position: relative;
+  border: 1px solid rgba(148, 197, 255, 0.16);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.scifi-panel {
+  border: 1px solid rgba(148, 197, 255, 0.14);
+  background: linear-gradient(180deg, rgba(11, 18, 36, 0.92) 0%, rgba(6, 10, 22, 0.94) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Faint deep-space starfield overlay using compositor-friendly radial dots */
+.galaxy-starfield {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(255, 248, 225, 0.72) 0, transparent 100%),
+    radial-gradient(1.2px 1.2px at 28% 72%, rgba(165, 222, 255, 0.6) 0, transparent 100%),
+    radial-gradient(1px 1px at 46% 31%, rgba(255, 255, 255, 0.65) 0, transparent 100%),
+    radial-gradient(1.4px 1.4px at 67% 84%, rgba(245, 190, 88, 0.55) 0, transparent 100%),
+    radial-gradient(1px 1px at 81% 22%, rgba(202, 232, 255, 0.72) 0, transparent 100%),
+    radial-gradient(1.1px 1.1px at 93% 61%, rgba(255, 242, 204, 0.62) 0, transparent 100%),
+    radial-gradient(1px 1px at 8% 88%, rgba(190, 226, 255, 0.5) 0, transparent 100%),
+    radial-gradient(1px 1px at 57% 12%, rgba(255, 255, 255, 0.6) 0, transparent 100%);
 }
 
 /* Gentle tile and UI compositor-only animations */
@@ -134,6 +166,35 @@
   }
 }
 
+@keyframes slow-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-1.2%, -0.8%, 0) scale(1.06);
+  }
+}
+
+@keyframes orbit-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes warp-chart-in {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .anim-pop-in {
   animation: tile-pop-in 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -160,6 +221,18 @@
 
 .anim-twinkle {
   animation: star-twinkle 3.2s ease-in-out infinite;
+}
+
+.anim-slow-drift {
+  animation: slow-drift 28s ease-in-out infinite;
+}
+
+.anim-orbit-spin {
+  animation: orbit-ring-spin 36s linear infinite;
+}
+
+.anim-warp-in {
+  animation: warp-chart-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes board-shake {
@@ -190,7 +263,7 @@
     transform: scale(1);
   }
   50% {
-    filter: drop-shadow(0 0 11px rgba(56, 189, 248, 0.9));
+    filter: drop-shadow(0 0 11px rgba(103, 212, 255, 0.9));
     transform: scale(1.045);
   }
 }
@@ -258,6 +331,9 @@
   .anim-hint,
   .anim-float,
   .anim-twinkle,
+  .anim-slow-drift,
+  .anim-orbit-spin,
+  .anim-warp-in,
   .anim-board-shake,
   .anim-special-glow,
   .anim-splash-emblem,
@@ -274,6 +350,9 @@
 .reduce-motion .anim-hint,
 .reduce-motion .anim-float,
 .reduce-motion .anim-twinkle,
+.reduce-motion .anim-slow-drift,
+.reduce-motion .anim-orbit-spin,
+.reduce-motion .anim-warp-in,
 .reduce-motion .anim-board-shake,
 .reduce-motion .anim-special-glow,
 .reduce-motion .anim-splash-emblem,
@@ -282,18 +361,18 @@
   animation: none !important;
 }
 
-/* Custom subtle scrollbars for map/editor overlays */
+/* Custom subtle scrollbars for map/encyclopedia/editor overlays */
 .cosmic-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 .cosmic-scroll::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.35);
+  background: rgba(6, 10, 24, 0.55);
 }
 .cosmic-scroll::-webkit-scrollbar-thumb {
-  background: rgba(230, 169, 68, 0.45);
+  background: rgba(103, 212, 255, 0.32);
   border-radius: 3px;
 }
 .cosmic-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(230, 169, 68, 0.7);
+  background: rgba(245, 190, 88, 0.65);
 }

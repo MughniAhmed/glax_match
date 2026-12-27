@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Award,
+  BookOpen,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -29,7 +30,8 @@ import {
   getWorldsInChart,
   searchWorlds,
 } from '../game/galaxy';
-import { PLANETS } from '../game/levels';
+import { PLANETS, STARMAP_BG_URL } from '../game/levels';
+import { getLoreForWorld } from '../game/lore';
 import { computeSequentialUnlockedIndex } from '../game/storage';
 import { LevelConfig, SaveData } from '../game/types';
 import {
@@ -41,18 +43,22 @@ import {
 } from '../lib/social';
 import { AlienCreature } from './AlienCreature';
 import { PilotBadgeAvatar, PilotInspectTarget } from './PilotIdModal';
+import { CornerNotches } from './PlanetEncyclopediaModal';
 import { AstronautPortrait, PlanetEmblem, StarIcon } from './PlanetEmblem';
 import { CrateIcon, IceOverlay, TileIcon } from './TileIcon';
 
 interface PlanetMapProps {
   save: SaveData;
   currentUid?: string | null;
+  jumpToWorldNumber?: number | null;
+  onConsumeJumpWorld?: () => void;
   onSelectLevel: (level: LevelConfig) => void;
   onPlayCommunityLevel?: (level: LevelConfig) => void;
   onInspectPilot?: (target: PilotInspectTarget | 'self') => void;
   onBack: () => void;
   onOpenEditor: (level?: LevelConfig) => void;
   onDeleteCustom: (id: string) => void;
+  onOpenEncyclopedia: (worldNumber: number, tab?: 'lore' | 'species') => void;
   onOpenDailyQuest: () => void;
   onOpenLeaderboard: () => void;
   onOpenAchievements: () => void;
@@ -91,12 +97,15 @@ function countCampaignStarsAndCleared(save: SaveData): { totalStars: number; cle
 export const PlanetMap: React.FC<PlanetMapProps> = ({
   save,
   currentUid = null,
+  jumpToWorldNumber = null,
+  onConsumeJumpWorld,
   onSelectLevel,
   onPlayCommunityLevel,
   onInspectPilot,
   onBack,
   onOpenEditor,
   onDeleteCustom,
+  onOpenEncyclopedia,
   onOpenDailyQuest,
   onOpenLeaderboard,
   onOpenAchievements,
@@ -165,6 +174,16 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showResults, setShowResults] = useState<boolean>(false);
 
+  // Sync external jump requests (e.g. from Planet Encyclopedia "View on Map")
+  useEffect(() => {
+    if (jumpToWorldNumber === null || jumpToWorldNumber === undefined) return;
+    const target = getWorldByNumber(jumpToWorldNumber);
+    setTab('campaign');
+    setChartIndex(target.chartIndex);
+    setSelectedWorldNum(target.worldNumber);
+    onConsumeJumpWorld?.();
+  }, [jumpToWorldNumber, onConsumeJumpWorld]);
+
   const { totalStars, clearedCount } = useMemo(
     () => countCampaignStarsAndCleared(save),
     [save],
@@ -176,8 +195,10 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
     () => getWorldByNumber(selectedWorldNum),
     [selectedWorldNum],
   );
+  const activeLore = useMemo(() => getLoreForWorld(activeWorld), [activeWorld]);
   const activeGalaxy = GALAXIES[activeWorld.galaxyIndex] ?? GALAXIES[0];
   const currentGalaxy = GALAXIES[chartWorlds[0]?.galaxyIndex ?? 0] ?? GALAXIES[0];
+  const frontierGalaxyIndex = frontierWorld.galaxyIndex;
 
   const activeStars = activeWorld.sectors.reduce(
     (sum, l) => sum + (save.records[l.id]?.stars ?? 0),
@@ -277,33 +298,39 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
   const isViewingFrontier = activeWorld.worldNumber === frontierWorld.worldNumber;
 
   return (
-    <div className="relative w-full h-full bg-[#090f22] text-[#f4efe6] overflow-hidden flex flex-col">
-      {/* Subtle deep-space starfield ambience */}
+    <div className="relative w-full h-full bg-[#040711] text-[#f2f4f8] overflow-hidden flex flex-col">
+      {/* Cinematic Deep-Space Galaxy Backdrop */}
+      <img
+        src={STARMAP_BG_URL}
+        alt=""
+        referrerPolicy="no-referrer"
+        className="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none"
+      />
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(ellipse at 20% 75%, rgba(245, 190, 88, 0.14) 0%, transparent 42%), radial-gradient(ellipse at 54% 58%, rgba(56, 189, 248, 0.12) 0%, transparent 44%), radial-gradient(ellipse at 86% 42%, rgba(192, 132, 252, 0.16) 0%, transparent 45%)',
+            'radial-gradient(ellipse at 25% 75%, rgba(245, 190, 88, 0.08) 0%, transparent 45%), radial-gradient(ellipse at 70% 30%, rgba(103, 212, 255, 0.09) 0%, transparent 48%), linear-gradient(180deg, rgba(4, 7, 17, 0.82) 0%, rgba(4, 7, 17, 0.56) 48%, rgba(4, 7, 17, 0.88) 100%)',
         }}
       />
 
       {/* Header Bar */}
-      <header className="relative z-30 flex flex-col short:flex-row sm:flex-row sm:items-center sm:justify-between short:items-center short:justify-between gap-2.5 short:gap-2 sm:gap-4 px-3.5 py-2.5 short:px-4 short:py-2 sm:px-8 sm:py-4 border-b border-[#f4efe6]/12 shrink-0 bg-[#0b1126]/88">
+      <header className="relative z-30 flex flex-col short:flex-row sm:flex-row sm:items-center sm:justify-between short:items-center short:justify-between gap-2.5 short:gap-2 sm:gap-4 px-3.5 py-2.5 short:px-4 short:py-2 sm:px-8 sm:py-3.5 border-b border-[#94c5ff]/14 shrink-0 bg-[#050914]/90">
         <div className="flex items-center justify-between gap-2 short:gap-2 min-w-0">
-          <div className="flex items-center gap-2.5 short:gap-2.5 sm:gap-4 min-w-0">
+          <div className="flex items-center gap-2.5 short:gap-2.5 sm:gap-3.5 min-w-0">
             <button
               type="button"
               onClick={onBack}
               aria-label="Back to title"
-              className="w-9 h-9 short:w-8 short:h-8 sm:w-11 sm:h-11 rounded-xl short:rounded-lg flex items-center justify-center bg-[#152042] border border-[#f4efe6]/20 hover:border-[#f5be58]/60 hover:bg-[#1c2a54] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#f5be58]"
+              className="w-9 h-9 short:w-8 short:h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-[#0b152c] border border-[#94c5ff]/22 hover:border-[#67d4ff] hover:text-[#67d4ff] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#67d4ff]"
             >
               <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display font-bold text-lg sm:text-2xl short:text-base short:leading-tight tracking-tight whitespace-nowrap">
+              <h1 className="font-display font-bold text-lg sm:text-xl short:text-base short:leading-tight tracking-wide whitespace-nowrap">
                 Star Chart
               </h1>
-              <p className="text-[11px] sm:text-sm text-[#e8dfcf]/75 tabular-nums whitespace-nowrap truncate">
+              <p className="text-[11px] sm:text-xs text-[#9eb4d6] tabular-nums whitespace-nowrap truncate">
                 {TOTAL_PLANETS.toLocaleString()} worlds{' '}
                 <span className="hidden sm:inline short:hidden">
                   · {clearedCount.toLocaleString()} / {TOTAL_SECTORS.toLocaleString()} cleared{' '}
@@ -318,9 +345,17 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
           <div className="sm:hidden flex items-center gap-1 shrink-0">
             <button
               type="button"
+              onClick={() => onOpenEncyclopedia(activeWorld.worldNumber, 'lore')}
+              aria-label="Open Planet Encyclopedia"
+              className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#0b152c] border border-[#67d4ff]/35 hover:border-[#67d4ff] cursor-pointer shrink-0"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[#67d4ff]" />
+            </button>
+            <button
+              type="button"
               onClick={onOpenDailyQuest}
               aria-label="Open Daily Quest"
-              className="relative w-8 h-8 rounded-lg flex items-center justify-center bg-[#152042] border border-[#f4efe6]/20 hover:border-[#f5be58]/60 cursor-pointer shrink-0"
+              className="relative w-8 h-8 rounded-lg flex items-center justify-center bg-[#0b152c] border border-[#94c5ff]/22 hover:border-[#f5be58]/60 cursor-pointer shrink-0"
             >
               <CalendarDays className="w-3.5 h-3.5 text-[#ffd670]" />
               {dailyAvailable && (
@@ -331,7 +366,7 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
               type="button"
               onClick={onOpenAchievements}
               aria-label="Open Cosmic Badges"
-              className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#152042] border border-[#f4efe6]/20 hover:border-[#f5be58]/60 cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#0b152c] border border-[#94c5ff]/22 hover:border-[#f5be58]/60 cursor-pointer shrink-0"
             >
               <Award className="w-3.5 h-3.5 text-[#ffd670]" />
             </button>
@@ -339,7 +374,7 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
               type="button"
               onClick={onOpenLeaderboard}
               aria-label="Open Leaderboard"
-              className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#152042] border border-[#f4efe6]/20 hover:border-[#f5be58]/60 cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#0b152c] border border-[#94c5ff]/22 hover:border-[#f5be58]/60 cursor-pointer shrink-0"
             >
               <Trophy className="w-3.5 h-3.5 text-[#ffd670]" />
             </button>
@@ -347,22 +382,22 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
               type="button"
               onClick={() => onOpenEditor()}
               aria-label="Open Level Editor"
-              className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#152042] border border-[#f4efe6]/20 hover:border-[#f5be58]/60 hover:bg-[#1c2a54] transition-colors cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#0b152c] border border-[#94c5ff]/22 hover:border-[#f5be58]/60 cursor-pointer shrink-0"
             >
               <PencilRuler className="w-3.5 h-3.5 text-[#f5be58]" />
             </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 short:gap-1.5 shrink-0">
-          <div className="flex-1 sm:flex-initial grid grid-cols-3 sm:flex items-center gap-1 p-1 short:p-0.5 rounded-xl bg-[#131d3b] border border-[#f4efe6]/15">
+        <div className="flex items-center gap-2 short:gap-1.5 shrink-0">
+          <div className="flex-1 sm:flex-initial grid grid-cols-3 sm:flex items-center gap-1 p-1 short:p-0.5 rounded-lg bg-[#080f21] border border-[#94c5ff]/16">
             <button
               type="button"
               onClick={() => setTab('campaign')}
-              className={`px-3 py-2 short:px-2 short:py-1 rounded-lg text-xs sm:text-sm short:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 text-center ${
+              className={`px-3 py-1.5 short:px-2 short:py-1 rounded text-xs sm:text-sm short:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 text-center ${
                 tab === 'campaign'
                   ? 'bg-[#f5be58] text-[#171108]'
-                  : 'text-[#e8dfcf]/80 hover:text-white'
+                  : 'text-[#c6d4ea]/85 hover:text-white'
               }`}
             >
               Worlds
@@ -371,10 +406,10 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
               type="button"
               data-testid="map-tab-community"
               onClick={() => setTab('community')}
-              className={`px-3 py-2 short:px-2 short:py-1 rounded-lg text-xs sm:text-sm short:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 text-center ${
+              className={`px-3 py-1.5 short:px-2 short:py-1 rounded text-xs sm:text-sm short:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 text-center ${
                 tab === 'community'
                   ? 'bg-[#f5be58] text-[#171108]'
-                  : 'text-[#e8dfcf]/80 hover:text-white'
+                  : 'text-[#c6d4ea]/85 hover:text-white'
               }`}
             >
               Community
@@ -382,10 +417,10 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
             <button
               type="button"
               onClick={() => setTab('custom')}
-              className={`px-3 py-2 short:px-2 short:py-1 rounded-lg text-xs sm:text-sm short:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 text-center ${
+              className={`px-3 py-1.5 short:px-2 short:py-1 rounded text-xs sm:text-sm short:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 text-center ${
                 tab === 'custom'
                   ? 'bg-[#f5be58] text-[#171108]'
-                  : 'text-[#e8dfcf]/80 hover:text-white'
+                  : 'text-[#c6d4ea]/85 hover:text-white'
               }`}
             >
               Custom ({save.customLevels.length})
@@ -394,10 +429,22 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
 
           <button
             type="button"
+            data-testid="map-encyclopedia-btn"
+            onClick={() => onOpenEncyclopedia(activeWorld.worldNumber, 'lore')}
+            title="Planet Encyclopedia"
+            aria-label="Open Planet Encyclopedia"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-2 short:w-8 short:h-8 short:px-0 short:py-0 short:justify-center rounded-lg bg-[#0b1834] border border-[#67d4ff]/38 text-[#67d4ff] hover:border-[#67d4ff] hover:bg-[#102247] text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <BookOpen className="w-4 h-4 short:w-3.5 short:h-3.5" />
+            <span className="hidden lg:inline short:hidden">Encyclopedia</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onOpenDailyQuest}
             title="Daily Quest"
             aria-label="Open Daily Quest"
-            className="hidden sm:flex relative items-center justify-center w-11 h-11 short:w-8 short:h-8 rounded-xl short:rounded-lg bg-[#152042] border border-[#f4efe6]/20 hover:border-[#f5be58]/60 hover:bg-[#1c2a54] transition-colors cursor-pointer shrink-0"
+            className="hidden sm:flex relative items-center justify-center w-10 h-10 short:w-8 short:h-8 rounded-lg bg-[#0b152c] border border-[#94c5ff]/22 hover:border-[#f5be58]/60 hover:bg-[#122042] transition-colors cursor-pointer shrink-0"
           >
             <CalendarDays className="w-4 h-4 short:w-3.5 short:h-3.5 text-[#ffd670]" />
             {dailyAvailable && (
@@ -410,7 +457,7 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
             onClick={onOpenAchievements}
             title="Cosmic Badges"
             aria-label="Open Cosmic Badges"
-            className="hidden sm:flex items-center justify-center w-11 h-11 short:w-8 short:h-8 rounded-xl short:rounded-lg bg-[#152042] border border-[#f4efe6]/20 hover:border-[#f5be58]/60 hover:bg-[#1c2a54] transition-colors cursor-pointer shrink-0"
+            className="hidden sm:flex items-center justify-center w-10 h-10 short:w-8 short:h-8 rounded-lg bg-[#0b152c] border border-[#94c5ff]/22 hover:border-[#f5be58]/60 hover:bg-[#122042] transition-colors cursor-pointer shrink-0"
           >
             <Award className="w-4 h-4 short:w-3.5 short:h-3.5 text-[#ffd670]" />
           </button>
@@ -420,7 +467,7 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
             onClick={onOpenLeaderboard}
             title="Leaderboard"
             aria-label="Open Leaderboard"
-            className="hidden sm:flex items-center justify-center w-11 h-11 short:w-8 short:h-8 rounded-xl short:rounded-lg bg-[#152042] border border-[#f4efe6]/20 hover:border-[#f5be58]/60 hover:bg-[#1c2a54] transition-colors cursor-pointer shrink-0"
+            className="hidden sm:flex items-center justify-center w-10 h-10 short:w-8 short:h-8 rounded-lg bg-[#0b152c] border border-[#94c5ff]/22 hover:border-[#f5be58]/60 hover:bg-[#122042] transition-colors cursor-pointer shrink-0"
           >
             <Trophy className="w-4 h-4 short:w-3.5 short:h-3.5 text-[#ffd670]" />
           </button>
@@ -429,10 +476,10 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
             type="button"
             onClick={() => onOpenEditor()}
             aria-label="Open Level Editor"
-            className="hidden sm:flex items-center gap-2 px-4 py-2.5 short:w-8 short:h-8 short:px-0 short:py-0 short:justify-center rounded-xl short:rounded-lg bg-[#152042] border border-[#f4efe6]/20 hover:border-[#f5be58]/60 hover:bg-[#1c2a54] text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 short:w-8 short:h-8 short:px-0 short:py-0 short:justify-center rounded-lg bg-[#0b152c] border border-[#94c5ff]/22 hover:border-[#f5be58]/60 hover:bg-[#122042] text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <PencilRuler className="w-4 h-4 short:w-3.5 short:h-3.5 text-[#f5be58]" />
-            <span className="short:hidden">Level Editor</span>
+            <span className="hidden lg:inline short:hidden">Editor</span>
           </button>
         </div>
       </header>
@@ -440,9 +487,9 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
       {/* Main Content */}
       <main className="relative z-10 flex-1 overflow-y-auto cosmic-scroll min-h-0">
         {tab === 'campaign' ? (
-          <div className="sm:h-full short:h-full max-w-[1380px] mx-auto px-4 py-4 short:px-3 short:py-2 sm:px-8 sm:py-5 flex flex-col gap-4 short:gap-2">
-            {/* Compact Galaxy & Jump Navigation Bar */}
-            <div className="relative z-20 flex flex-wrap short:flex-nowrap items-center justify-between gap-2.5 short:gap-2 px-3 py-2.5 short:px-2.5 short:py-1.5 sm:px-4 rounded-2xl short:rounded-xl bg-[#0e162e] border border-[#f4efe6]/15 shrink-0">
+          <div className="sm:h-full short:h-full max-w-[1400px] mx-auto px-4 py-3.5 short:px-3 short:py-2 sm:px-8 sm:py-4 flex flex-col gap-3 short:gap-2">
+            {/* Compact Galaxy Jump Rail + Navigation Controls */}
+            <div className="relative z-20 flex flex-wrap short:flex-nowrap items-center justify-between gap-2.5 short:gap-2 px-3 py-2 short:px-2.5 short:py-1.5 sm:px-4 rounded-xl bg-[#070d1e]/92 border border-[#94c5ff]/16 shrink-0">
               {/* Galaxy Dropdown */}
               <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
                 <label htmlFor="galaxy-select" className="sr-only">
@@ -572,6 +619,35 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
               </div>
             </div>
 
+            {/* Interactive 20-Galaxy Warp Rail */}
+            <div
+              className="hidden sm:flex short:hidden items-center gap-1.5 overflow-x-auto cosmic-scroll pb-0.5 shrink-0"
+              aria-label="Galaxy jump gates"
+              data-testid="galaxy-warp-rail"
+            >
+              {GALAXIES.map((g) => {
+                const isCurrentG = g.index === currentGalaxy.index;
+                const isReachedG = g.index <= frontierGalaxyIndex;
+                return (
+                  <button
+                    key={g.index}
+                    type="button"
+                    onClick={() => handleGoChart(g.startChart)}
+                    title={`${g.name} (Worlds ${g.startWorld}–${g.endWorld})`}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-mono-tech transition-all cursor-pointer whitespace-nowrap shrink-0 border ${
+                      isCurrentG
+                        ? 'bg-[#12264a] border-[#67d4ff] text-[#67d4ff]'
+                        : isReachedG
+                          ? 'bg-[#0b162d]/85 border-[#f5be58]/35 text-[#ffd670] hover:border-[#f5be58]'
+                          : 'bg-[#070d1e]/75 border-[#94c5ff]/12 text-[#8ea5cc]/75 hover:text-[#e6eefc] hover:border-[#94c5ff]/35'
+                    }`}
+                  >
+                    G{g.index + 1}
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Map + Inspector Split */}
             <div className="flex-1 min-h-0 flex flex-col short:flex-row lg:flex-row gap-4 short:gap-3 sm:gap-6 items-stretch">
               {/* MOBILE & SHORT LANDSCAPE: Clean Horizontal Orbital Strip */}
@@ -689,18 +765,20 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
 
               {/* TABLET & DESKTOP: Sweeping 5-Planet Orbital Constellation Canvas */}
               <section
+                key={`chart-${chartIndex}`}
                 aria-label="Planetary orbital map"
-                className="hidden sm:block short:hidden isolate relative flex-1 min-h-[400px] lg:min-h-[460px] rounded-2xl overflow-hidden border border-[#f4efe6]/15 bg-[#0c132a]"
+                className="hidden sm:block short:hidden isolate relative flex-1 min-h-[400px] lg:min-h-[460px] rounded-xl overflow-hidden border border-[#94c5ff]/18 bg-[#050a18]/78 anim-warp-in"
               >
+                <CornerNotches color="rgba(103, 212, 255, 0.42)" size={12} />
                 <svg
                   viewBox="0 0 1000 500"
                   preserveAspectRatio="xMidYMid slice"
                   className="absolute inset-0 w-full h-full pointer-events-none"
                   aria-hidden="true"
                 >
-                  <circle cx="500" cy="700" r="680" fill="none" stroke="rgba(244,239,230,0.05)" strokeWidth="1.5" />
-                  <circle cx="500" cy="700" r="520" fill="none" stroke="rgba(244,239,230,0.05)" strokeWidth="1.5" />
-                  <circle cx="500" cy="700" r="360" fill="none" stroke="rgba(244,239,230,0.05)" strokeWidth="1.5" />
+                  <circle cx="500" cy="700" r="680" fill="none" stroke="rgba(103,212,255,0.06)" strokeWidth="1.5" />
+                  <circle cx="500" cy="700" r="520" fill="none" stroke="rgba(103,212,255,0.06)" strokeWidth="1.5" />
+                  <circle cx="500" cy="700" r="360" fill="none" stroke="rgba(245,190,88,0.06)" strokeWidth="1.5" />
 
                   {[
                     [60, 80, 1.8], [180, 120, 1.2], [290, 55, 2], [430, 90, 1.4], [580, 62, 1.8],
@@ -713,16 +791,23 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
                       cx={(cx + chartIndex * 73) % 980 + 10}
                       cy={(cy + chartIndex * 41) % 470 + 15}
                       r={r}
-                      fill="#fff4cf"
-                      opacity={0.35 + (i % 4) * 0.16}
+                      fill={i % 3 === 0 ? '#bae6fd' : '#fff4cf'}
+                      opacity={0.38 + (i % 4) * 0.16}
                     />
                   ))}
 
                   <path
                     d={chartWorlds.length === 4 ? ORBIT_PATH_4_D : ORBIT_PATH_D}
                     fill="none"
-                    stroke="rgba(245, 190, 88, 0.35)"
-                    strokeWidth="3.5"
+                    stroke="rgba(103, 212, 255, 0.25)"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d={chartWorlds.length === 4 ? ORBIT_PATH_4_D : ORBIT_PATH_D}
+                    fill="none"
+                    stroke="rgba(245, 190, 88, 0.48)"
+                    strokeWidth="2.5"
                     strokeDasharray="10 10"
                     strokeLinecap="round"
                   />
@@ -765,99 +850,154 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
                   const isFrontier = frontierWorld.worldNumber === world.worldNumber;
 
                   return (
-                    <button
+                    <div
                       key={world.worldNumber}
-                      type="button"
-                      data-testid={`planet-node-${world.worldNumber}`}
-                      aria-label={`${world.name}, World ${world.worldNumber}, ${starsEarned} of ${maxPStars} stars, ${unlocked ? 'unlocked' : 'locked'}`}
-                      aria-pressed={isSelected}
-                      onClick={() => setSelectedWorldNum(world.worldNumber)}
                       style={{
                         left: `${coords.x}%`,
                         top: `${coords.y}%`,
                       }}
-                      className="absolute z-10 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5be58] rounded-full"
+                      className="absolute z-10 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5"
                     >
-                      {isFrontier && !isSelected && (
-                        <div className="absolute -top-6 left-1/2 -translate-x-1/2 pointer-events-none text-[10px] font-display font-bold tracking-wide text-[#ffd670] whitespace-nowrap">
-                          Next
-                        </div>
-                      )}
-
-                      <div
-                        className={`relative rounded-full p-1.5 transition-transform duration-200 ${
-                          isSelected
-                            ? 'scale-110 ring-2 ring-[#f5be58] shadow-[0_0_28px_rgba(245,190,88,0.42)]'
-                            : 'group-hover:scale-105'
-                        }`}
-                        style={{
-                          backgroundColor: isSelected ? 'rgba(245, 190, 88, 0.16)' : 'rgba(11, 17, 38, 0.55)',
-                        }}
+                      <button
+                        type="button"
+                        data-testid={`planet-node-${world.worldNumber}`}
+                        aria-label={`${world.name}, World ${world.worldNumber}, ${starsEarned} of ${maxPStars} stars, ${unlocked ? 'unlocked' : 'locked'}`}
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedWorldNum(world.worldNumber)}
+                        className="relative flex flex-col items-center gap-1.5 group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#67d4ff] rounded-full"
                       >
-                        <PlanetEmblem
-                          planetId={world.biome}
-                          emblemStyle={world.emblemStyle}
-                          emblemHue={world.emblemHue}
-                          isClassic={world.isClassic}
-                          className={`w-16 h-16 lg:w-20 lg:h-20 transition-opacity ${
-                            unlocked ? 'opacity-100' : 'opacity-82 saturate-[0.78]'
-                          }`}
-                        />
-                        {!unlocked && (
-                          <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#0b1126] border border-[#f4efe6]/30 flex items-center justify-center shadow-md">
-                            <Lock className="w-3 h-3 text-[#e8dfcf]/90" />
+                        {isFrontier && !isSelected && (
+                          <div className="absolute -top-6 left-1/2 -translate-x-1/2 pointer-events-none text-[10px] font-mono-tech font-semibold tracking-wider text-[#ffd670] whitespace-nowrap">
+                            NEXT
                           </div>
                         )}
-                      </div>
 
-                      <div className="flex flex-col items-center text-center pointer-events-none px-2.5 py-0.5 rounded-lg bg-[#090f22]/85">
-                        <span
-                          className={`font-display font-bold text-xs sm:text-sm whitespace-nowrap ${
+                        <div
+                          className={`relative rounded-full p-1.5 transition-transform duration-200 ${
                             isSelected
-                              ? 'text-[#ffd670]'
-                              : unlocked
-                                ? 'text-[#f4efe6]'
-                                : 'text-[#c4cee3]'
+                              ? 'scale-110 ring-2 ring-[#67d4ff] shadow-[0_0_32px_rgba(103,212,255,0.42)]'
+                              : 'group-hover:scale-105'
                           }`}
+                          style={{
+                            backgroundColor: isSelected ? 'rgba(103, 212, 255, 0.14)' : 'rgba(5, 9, 20, 0.6)',
+                          }}
                         >
-                          {world.name}
-                        </span>
-                        <div className="flex items-center gap-1 mt-0.5 whitespace-nowrap">
-                          {unlocked ? (
-                            world.sectors.length === 1 ? (
-                              <div className="flex items-center gap-0.5">
-                                {[1, 2, 3].map((n) => (
-                                  <StarIcon key={n} filled={starsEarned >= n} className="w-3.5 h-3.5" />
-                                ))}
-                                <span className="ml-1 text-[11px] font-semibold text-[#e8dfcf]/85 tabular-nums">
-                                  #{world.worldNumber}
-                                </span>
-                              </div>
-                            ) : (
-                              <div className="flex items-center gap-1.5">
-                                {world.sectors.map((sec) => {
-                                  const secStars = save.records[sec.id]?.stars ?? 0;
-                                  return (
-                                    <span key={sec.id} className="inline-flex items-center gap-0.5">
-                                      {[1, 2, 3].map((n) => (
-                                        <StarIcon key={n} filled={secStars >= n} className="w-3 h-3" />
-                                      ))}
-                                    </span>
-                                  );
-                                })}
-                                <span className="text-[10px] font-semibold text-[#e8dfcf]/75 tabular-nums">
-                                  {allCleared ? 'Cleared' : `${starsEarned}/${maxPStars}`}
-                                </span>
-                              </div>
-                            )
-                          ) : (
-                            <span className="text-[11px] text-[#9aa5bd] tabular-nums">
-                              World #{world.worldNumber} · Locked
-                            </span>
+                          {isSelected && (
+                            <svg
+                              viewBox="0 0 120 120"
+                              className="pointer-events-none absolute -inset-2.5 w-[calc(100%+20px)] h-[calc(100%+20px)] anim-orbit-spin"
+                              aria-hidden="true"
+                            >
+                              <circle
+                                cx="60"
+                                cy="60"
+                                r="56"
+                                fill="none"
+                                stroke="rgba(245, 190, 88, 0.55)"
+                                strokeWidth="1.4"
+                                strokeDasharray="8 12"
+                              />
+                            </svg>
+                          )}
+                          <PlanetEmblem
+                            planetId={world.biome}
+                            emblemStyle={world.emblemStyle}
+                            emblemHue={world.emblemHue}
+                            isClassic={world.isClassic}
+                            className={`w-16 h-16 lg:w-20 lg:h-20 transition-opacity ${
+                              unlocked ? 'opacity-100' : 'opacity-78 saturate-[0.7]'
+                            }`}
+                          />
+                          {!unlocked && (
+                            <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#060b18] border border-[#94c5ff]/30 flex items-center justify-center shadow-md">
+                              <Lock className="w-3 h-3 text-[#c6d4ea]" />
+                            </div>
                           )}
                         </div>
-                      </div>
-                    </button>
+
+                        <div className="flex flex-col items-center text-center pointer-events-none px-2.5 py-0.5 rounded-lg bg-[#050914] border border-[#94c5ff]/18 shadow-[0_6px_18px_rgba(0,0,0,0.65)]">
+                          <span
+                            className={`font-display font-bold text-xs sm:text-sm whitespace-nowrap ${
+                              isSelected
+                                ? 'text-[#ffd670]'
+                                : unlocked
+                                  ? 'text-[#f2f4f8]'
+                                  : 'text-[#9eb4d6]'
+                            }`}
+                          >
+                            {world.name}
+                          </span>
+                          <div className="flex items-center gap-1 mt-0.5 whitespace-nowrap">
+                            {unlocked ? (
+                              world.sectors.length === 1 ? (
+                                <div className="flex items-center gap-0.5">
+                                  {[1, 2, 3].map((n) => (
+                                    <StarIcon key={n} filled={starsEarned >= n} className="w-3 h-3" />
+                                  ))}
+                                  <span className="ml-1 font-mono-tech text-[10px] text-[#67d4ff]/85">
+                                    #{world.worldNumber}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="text-[10px] font-mono-tech text-[#c6d4ea]/85">
+                                  {allCleared ? 'CLEARED' : `${starsEarned}/${maxPStars} ★`} · #{world.worldNumber}
+                                </span>
+                              )
+                            ) : (
+                              <span className="font-mono-tech text-[10px] text-[#8ea5cc]">
+                                #{world.worldNumber} · Locked
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+
+                      {/* Individual clickable level nodes directly on the map */}
+                      {world.sectors.length > 1 && (
+                        <div className="flex items-center gap-1.5 mt-0.5" aria-label={`${world.name} level nodes`}>
+                          {world.sectors.map((sec, sIdx) => {
+                            const secUnlocked = sec.index <= unlockedIndex;
+                            const secStars = save.records[sec.id]?.stars ?? 0;
+                            return (
+                              <button
+                                key={sec.id}
+                                type="button"
+                                data-testid={`map-level-node-${sec.index}`}
+                                title={
+                                  secUnlocked
+                                    ? `${sec.title} · ${secStars}/3 stars — Click to launch`
+                                    : `Locked — Clear Sector ${sec.index}`
+                                }
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedWorldNum(world.worldNumber);
+                                  if (secUnlocked) onSelectLevel(sec);
+                                }}
+                                className={`px-2 py-0.5 rounded-md font-mono-tech text-[10px] flex items-center gap-1 border transition-colors cursor-pointer ${
+                                  secUnlocked
+                                    ? secStars > 0
+                                      ? 'bg-[#1a2234]/95 border-[#f5be58]/60 text-[#ffd670] hover:bg-[#2a2f44]'
+                                      : 'bg-[#0b1834]/95 border-[#67d4ff]/55 text-[#f2f4f8] hover:border-[#f5be58]'
+                                    : 'bg-[#060b18]/85 border-[#94c5ff]/18 text-[#7d91b3] cursor-not-allowed'
+                                }`}
+                              >
+                                {secUnlocked ? (
+                                  <>
+                                    <span>L{sIdx + 1}</span>
+                                    <StarIcon filled={secStars > 0} className="w-2.5 h-2.5" />
+                                  </>
+                                ) : (
+                                  <>
+                                    <Lock className="w-2.5 h-2.5" />
+                                    <span>L{sIdx + 1}</span>
+                                  </>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
 
@@ -874,8 +1014,9 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
               {/* RIGHT: Docked Selected Planet Inspector Card */}
               <aside
                 aria-label={`${activeWorld.name} sectors`}
-                className="isolate w-full short:w-[300px] lg:w-[390px] xl:w-[420px] shrink-0 rounded-2xl short:rounded-xl overflow-hidden short:overflow-y-auto cosmic-scroll border border-[#f4efe6]/18 bg-[#101933] flex flex-col short:min-h-0"
+                className="isolate relative w-full short:w-[300px] lg:w-[390px] xl:w-[420px] shrink-0 rounded-xl overflow-hidden short:overflow-y-auto cosmic-scroll border border-[#94c5ff]/20 bg-[#080f21]/95 flex flex-col short:min-h-0"
               >
+                <CornerNotches color="rgba(245, 190, 88, 0.42)" size={10} />
                 {/* Illustrated Horizon Banner (hue-tinted per world) with Prev/Next world step controls */}
                 <div
                   key={activeWorld.worldNumber}
@@ -938,28 +1079,36 @@ export const PlanetMap: React.FC<PlanetMapProps> = ({
                 </div>
 
                 {/* Sectors List */}
-                <div className="flex-1 p-4 short:p-2.5 sm:p-5 flex flex-col gap-3 short:gap-2 bg-[#101933]">
-                  {/* Native Alien Creature Card */}
+                <div className="flex-1 p-4 short:p-2.5 sm:p-4 flex flex-col gap-3 short:gap-2 bg-[#080f21]/95 overflow-y-auto cosmic-scroll">
+                  {/* Native Alien Creature Card (clickable to open Encyclopedia Species dossier) */}
                   {activeWorld.alien && (
-                    <div className="flex items-center gap-3 short:gap-2 px-3 py-2 short:px-2 short:py-1.5 rounded-xl bg-[#0b1126]/85 border border-[#f4efe6]/12">
+                    <button
+                      type="button"
+                      data-testid="inspector-alien-lore-btn"
+                      onClick={() => onOpenEncyclopedia(activeWorld.worldNumber, 'species')}
+                      className="w-full text-left flex items-center gap-3 short:gap-2 px-3 py-2 short:px-2 short:py-1.5 rounded-lg bg-[#050a18]/90 border border-[#94c5ff]/16 hover:border-[#67d4ff]/55 transition-colors cursor-pointer group"
+                    >
                       <AlienCreature
                         worldNumber={activeWorld.alien.worldNumber}
                         design={activeWorld.alien}
-                        className="w-12 h-12 short:w-9 short:h-9 shrink-0"
-                        animate
+                        className={`w-11 h-11 short:w-8 short:h-8 shrink-0 ${
+                          activeUnlocked ? '' : 'brightness-0 opacity-35'
+                        }`}
+                        animate={activeUnlocked}
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-[10px] uppercase tracking-wider text-[#38bdf8]/85 font-semibold leading-tight">
-                          Native Alien
+                        <div className="text-[10px] font-mono-tech text-[#67d4ff] leading-tight">
+                          {activeUnlocked ? 'NATIVE ALIEN · VIEW LORE' : 'BIO-SIGNAL LOCKED'}
                         </div>
-                        <div className="font-display font-bold text-sm short:text-xs text-[#f4efe6] truncate">
-                          {activeWorld.alien.speciesName}
+                        <div className="font-display font-bold text-sm short:text-xs text-[#f2f4f8] group-hover:text-[#ffd670] transition-colors truncate">
+                          {activeUnlocked ? activeWorld.alien.speciesName : 'Unknown Species'}
                         </div>
-                        <div className="text-[11px] short:hidden text-[#e8dfcf]/65 truncate italic">
-                          {activeWorld.alien.quirk}
+                        <div className="text-[11px] short:hidden text-[#9eb4d6] truncate">
+                          {activeUnlocked ? activeWorld.alien.quirk : activeLore.classification}
                         </div>
                       </div>
-                    </div>
+                      <BookOpen className="w-4 h-4 text-[#67d4ff]/70 group-hover:text-[#ffd670] shrink-0" />
+                    </button>
                   )}
 
                   <div className="flex items-center justify-between text-xs short:text-[11px] text-[#e8dfcf]/70 px-1 tabular-nums">

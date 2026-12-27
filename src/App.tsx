@@ -22,6 +22,7 @@ import { DailyQuestModal } from './components/DailyQuestModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
 import { FxHandle } from './components/ParticleCanvas';
 import { PilotIdModal, PilotInspectTarget } from './components/PilotIdModal';
+import { PlanetEncyclopediaModal } from './components/PlanetEncyclopediaModal';
 import { PlanetMap } from './components/PlanetMap';
 import { SplashScreen } from './components/SplashScreen';
 import { TitleScreen } from './components/TitleScreen';
@@ -105,6 +106,12 @@ export default function App() {
   const [showDailyQuest, setShowDailyQuest] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
+  const [encyclopediaState, setEncyclopediaState] = useState<{
+    open: boolean;
+    worldNumber: number;
+    tab: 'lore' | 'species';
+  }>({ open: false, worldNumber: 1, tab: 'lore' });
+  const [mapJumpWorld, setMapJumpWorld] = useState<number | null>(null);
   const [pilotInspect, setPilotInspect] = useState<PilotInspectTarget | 'self' | null>(null);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -710,6 +717,7 @@ export default function App() {
         showDailyQuest ||
         showLeaderboard ||
         showAchievements ||
+        encyclopediaState.open ||
         pilotInspect !== null
       ) {
         if (e.key === 'Escape') {
@@ -719,6 +727,7 @@ export default function App() {
           setShowDailyQuest(false);
           setShowLeaderboard(false);
           setShowAchievements(false);
+          setEncyclopediaState((prev) => ({ ...prev, open: false }));
           setPilotInspect(null);
         }
         return;
@@ -833,6 +842,7 @@ export default function App() {
     showDailyQuest,
     showLeaderboard,
     showAchievements,
+    encyclopediaState.open,
     pilotInspect,
     activeBooster,
     level,
@@ -931,6 +941,12 @@ export default function App() {
             audio.click();
             setScreen('map');
           }}
+          onOpenEncyclopedia={() => {
+            audio.unlockAndStartAmbient();
+            audio.click();
+            const currentWorldNum = getWorldForLevel(getCampaignLevelByIndex(sequentialUnlockedIndex))?.worldNumber ?? 1;
+            setEncyclopediaState({ open: true, worldNumber: currentWorldNum, tab: 'lore' });
+          }}
           onOpenDailyQuest={() => {
             audio.unlockAndStartAmbient();
             audio.click();
@@ -966,6 +982,8 @@ export default function App() {
         <PlanetMap
           save={save}
           currentUid={authUser?.uid ?? null}
+          jumpToWorldNumber={mapJumpWorld}
+          onConsumeJumpWorld={() => setMapJumpWorld(null)}
           onSelectLevel={handleSelectMapLevel}
           onPlayCommunityLevel={(lvl) => startLevel(lvl)}
           onInspectPilot={(target) => setPilotInspect(target)}
@@ -975,6 +993,11 @@ export default function App() {
             setScreen('editor');
           }}
           onDeleteCustom={(id) => setSave((prev) => deleteCustomLevel(prev, id))}
+          onOpenEncyclopedia={(worldNumber, tab = 'lore') => {
+            audio.unlockAndStartAmbient();
+            audio.click();
+            setEncyclopediaState({ open: true, worldNumber, tab });
+          }}
           onOpenDailyQuest={() => setShowDailyQuest(true)}
           onOpenAchievements={() => setShowAchievements(true)}
           onOpenLeaderboard={() => setShowLeaderboard(true)}
@@ -1187,6 +1210,23 @@ export default function App() {
         <AchievementsModal
           save={save}
           onClose={() => setShowAchievements(false)}
+        />
+      )}
+      {encyclopediaState.open && (
+        <PlanetEncyclopediaModal
+          save={save}
+          initialWorldNumber={encyclopediaState.worldNumber}
+          initialTab={encyclopediaState.tab}
+          onJumpToWorld={(worldNumber) => {
+            setEncyclopediaState((prev) => ({ ...prev, open: false }));
+            setMapJumpWorld(worldNumber);
+            setScreen('map');
+          }}
+          onLaunchLevel={(lvl) => {
+            setEncyclopediaState((prev) => ({ ...prev, open: false }));
+            handleSelectMapLevel(lvl);
+          }}
+          onClose={() => setEncyclopediaState((prev) => ({ ...prev, open: false }))}
         />
       )}
       {toastQueue.length > 0 && screen !== 'splash' && !showAchievements && (

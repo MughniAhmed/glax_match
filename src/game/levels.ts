@@ -1,6 +1,8 @@
 import { CellPreset, LevelConfig, PlanetId, PlanetTheme } from './types';
 
-export const TITLE_BG_URL = '/src/assets/images/title_bg_1798056007363.jpg';
+export const TITLE_BG_URL = '/src/assets/images/scifi_title_galaxy_1798365705715.jpg';
+export const STARMAP_BG_URL = '/src/assets/images/scifi_starmap_nebula_1798365706146.jpg';
+export const ENCYCLOPEDIA_BG_URL = '/src/assets/images/scifi_encyclopedia_bg_1798365706091.jpg';
 
 export const PLANETS: Record<PlanetId, PlanetTheme> = {
   luna: {
